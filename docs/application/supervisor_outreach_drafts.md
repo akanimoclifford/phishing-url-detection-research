@@ -5,6 +5,7 @@
 ## Priority 1: Dr. John Zhang — AI, data mining and deep learning
 
 Public profile: https://www.ulethbridge.ca/future-student/graduate-studies/zhang-john  
+Email: john.zhang@uleth.ca
 The university profile describes his research as applying AI, data mining and deep learning to multimedia data. This is an adjacent methodological fit, not a direct claim of cybersecurity specialization.
 
 **Subject:** Prospective MSc Computer Science student — machine learning research
