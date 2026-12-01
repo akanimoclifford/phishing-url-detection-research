@@ -1,23 +1,23 @@
-"""Server-side Google Cloud Web Risk lookup for URL threat intelligence.
+"""Server-side Google Cloud Web Risk lookup using Application Default Credentials.
 
-The API key is read from WEB_RISK_API_KEY. Never hard-code it or expose it
-in browser JavaScript, HTML, a public repository, or application responses.
+No API key or downloaded service-account key is stored in this source tree.
+Configure ADC locally or attach a service identity to the deployed runtime.
 """
 from __future__ import annotations
 
-import os
+import re
 from urllib.parse import urlsplit
 
-import requests
 
-WEB_RISK_ENDPOINT = "https://webrisk.googleapis.com/v1/uris:search"
-THREAT_TYPES = ("SOCIAL_ENGINEERING", "MALWARE")
-
-
-def _validate_http_url(url: str) -> str:
-    value = (url or "").strip()
+def normalize_http_url(raw_url: str) -> str:
+    """Normalise a bare hostname to HTTPS and validate the result."""
+    value = (raw_url or "").strip()
     if not value or len(value) > 4096:
         raise ValueError("Provide a valid URL no longer than 4096 characters.")
+    if "://" not in value:
+        if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", value):
+            raise ValueError("Only HTTP or HTTPS URLs can be checked.")
+        value = "https://" + value
     parts = urlsplit(value)
     if parts.scheme.lower() not in {"http", "https"} or not parts.hostname:
         raise ValueError("Only complete HTTP or HTTPS URLs can be checked.")
@@ -26,48 +26,57 @@ def _validate_http_url(url: str) -> str:
     return value
 
 
-def normalize_http_url(raw_url: str) -> str:
-    """Normalise a bare hostname to HTTPS and validate the result."""
-    value = (raw_url or "").strip()
-    if not value:
-        raise ValueError("A URL is required.")
-    if "://" not in value:
-        value = "https://" + value
-    return _validate_http_url(value)
+def _create_client_and_types():
+    # Imported lazily so the rest of the application and unit tests can load
+    # without initialising Google credentials until a lookup is requested.
+    from google.cloud import webrisk_v1
+    return webrisk_v1.WebRiskServiceClient(), webrisk_v1.ThreatType
 
 
 def check_with_web_risk(url: str, timeout_seconds: float = 6.0) -> dict:
-    """Return known_threat, no_known_match, or unavailable.
+    """Return known_threat, no_known_match, invalid_url, or unavailable.
 
-    A no_known_match result is NOT proof that a URL is safe. The API receives
-    the submitted URL, so disclose this external lookup in the app's privacy
-    notice and avoid logging submitted URLs or request query strings.
+    The Google Cloud client library authenticates using Application Default
+    Credentials. The submitted URL is sent to Google for the lookup; disclose
+    this in the app privacy notice and avoid logging submitted URLs.
     """
     try:
-        checked_url = _validate_http_url(url)
+        checked_url = normalize_http_url(url)
     except ValueError as exc:
         return {"status": "invalid_url", "threat_types": [], "message": str(exc)}
 
-    api_key = os.environ.get("WEB_RISK_API_KEY", "").strip()
-    if not api_key:
-        return {"status": "unavailable", "threat_types": [], "message": "External threat-intelligence check is not configured."}
-
-    params = [("threatTypes", item) for item in THREAT_TYPES]
-    params.extend([("uri", checked_url), ("key", api_key)])
     try:
-        response = requests.get(WEB_RISK_ENDPOINT, params=params, timeout=timeout_seconds)
-        response.raise_for_status()
-        payload = response.json()
-    except requests.Timeout:
-        return {"status": "unavailable", "threat_types": [], "message": "Threat-intelligence lookup timed out."}
-    except requests.RequestException:
-        # Do not include exception text: it can contain the request URL and API key.
-        return {"status": "unavailable", "threat_types": [], "message": "Threat-intelligence service could not be reached."}
-    except ValueError:
-        return {"status": "unavailable", "threat_types": [], "message": "Threat-intelligence service returned an invalid response."}
+        client, threat_type = _create_client_and_types()
+        response = client.search_uris(
+            uri=checked_url,
+            threat_types=[
+                threat_type.SOCIAL_ENGINEERING,
+                threat_type.MALWARE,
+            ],
+            timeout=timeout_seconds,
+        )
+        raw_types = getattr(getattr(response, "threat", None), "threat_types", []) or []
+        names_by_value = {
+            int(threat_type.SOCIAL_ENGINEERING): "SOCIAL_ENGINEERING",
+            int(threat_type.MALWARE): "MALWARE",
+        }
+        matches = sorted({names_by_value[int(item)] for item in raw_types if int(item) in names_by_value})
+    except Exception:
+        # Do not include exception text: SDK errors can contain request metadata.
+        return {
+            "status": "unavailable",
+            "threat_types": [],
+            "message": "Threat-intelligence service is unavailable or credentials are not configured.",
+        }
 
-    threat = payload.get("threat") or {}
-    matches = sorted(set(threat.get("threatTypes") or []))
     if matches:
-        return {"status": "known_threat", "threat_types": matches, "expire_time": threat.get("expireTime"), "message": "The URL matches a known threat list entry."}
-    return {"status": "no_known_match", "threat_types": [], "expire_time": None, "message": "No match was returned by the current Web Risk threat lists; this does not guarantee safety."}
+        return {
+            "status": "known_threat",
+            "threat_types": matches,
+            "message": "The URL matches a known threat list entry.",
+        }
+    return {
+        "status": "no_known_match",
+        "threat_types": [],
+        "message": "No match was returned by the current Web Risk threat lists; this does not guarantee safety.",
+    }
