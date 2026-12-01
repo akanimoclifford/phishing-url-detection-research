@@ -1,0 +1,29 @@
+{
+  "dataset_id": 967,
+  "dataset_name": "PhiUSIIL Phishing URL (Website)",
+  "uci_url": "https://archive.ics.uci.edu/dataset/967/phiusil+phishing+url+dataset",
+  "target_original_column": "label",
+  "original_target_values": ["0", "1"],
+  "original_rows": 235795,
+  "rows_after_url_deduplication_and_feature_filtering": 235370,
+  "rows_in_analysis_sample": 30000,
+  "phishing_count_in_analysis": 12812,
+  "legitimate_count_in_analysis": 17188,
+  "n_domain_groups": 220086,
+  "domain_holdout_run": true,
+  "domain_overlap_count_expected_zero": 0,
+  "split_types": ["random_stratified", "unseen_domain_holdout"],
+  "random_state": 42,
+  "test_size": 0.2,
+  "bootstrap_replicates": 500,
+  "python_version": "3.13.18",
+  "pandas_version": "2.2.3",
+  "numpy_version": "2.4.6",
+  "scikit_learn_version": "1.6.1",
+  "notes": [
+    "30,000-row pilot only; not full-dataset evaluation.",
+    "Domain grouping may not equal registrable-domain grouping.",
+    "Random split does not measure future-time generalisation.",
+    "Feature-provenance and leakage audit remains incomplete."
+  ]
+}
