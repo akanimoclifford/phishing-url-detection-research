@@ -1,63 +1,71 @@
-# Reproducible Phishing URL Detection Study
+# Phishing URL Detection Research
 
-**Working title:** Reassessing K-Nearest Neighbours, Random Forest, and Ensemble Learning for Phishing URL Detection: A Reproducible Evaluation
+**Research programme:** From an undergraduate phishing-detection prototype to reproducible machine-learning evaluation and robust phishing detection research.
 
-This repository is an initial research implementation and protocol building on the author's undergraduate phishing-detection system. It supports a transparent comparative study using the public PhiUSIIL Phishing URL (Website) dataset (UCI dataset ID 967).
+**Working manuscript title:** *Comparative Machine-Learning Evaluation for Phishing URL Detection Using the PhiUSIIL Benchmark: A Preliminary Reproducible Study*
 
-## Status
+## Research lineage
 
-**Work in progress.** No model performance results are claimed until a successful run artifact has been inspected and validated. A GitHub Actions workflow is configured to run unit tests and a 30,000-row pilot on relevant pushes. Check the Actions tab for its status. Do not treat this repository as a completed empirical paper or submit it as such.
+This programme builds on the author's 2023 BSc Computer Science project at Akwa Ibom State University, which explored phishing detection using K-Nearest Neighbours (KNN), Random Forest, ensemble classification, URL/domain characteristics and social-media engagement indicators. The current benchmark study is a separate experiment; it does not claim to reproduce the original system or validate its social-media component.
 
-## Research questions
+The new research uses a version-controlled Python pipeline and Google Colab notebook to evaluate Logistic Regression, KNN, Random Forest, Histogram Gradient Boosting and a soft-voting ensemble on the public PhiUSIIL dataset.
 
-1. How do KNN and Random Forest compare with Logistic Regression and Histogram-based Gradient Boosting?
-2. Does a soft-voting ensemble of tree-based classifiers improve performance?
-3. How sensitive are findings to excluding features whose names suggest probability, similarity, score, rank, reputation, or confidence information?
-4. What are phishing-class precision, recall, F1, balanced accuracy, ROC-AUC and average precision?
+## Current evidence status
 
-## Dataset
+**A 30,000-row pilot was executed successfully in Google Colab on 1 December 2026.** Its ZIP artifact, run manifest, metrics, predictions and fitted model files were inspected.
 
-PhiUSIIL Phishing URL (Website), UCI Machine Learning Repository, dataset ID 967:
-- 235,795 records (134,850 legitimate; 100,945 phishing, as documented by UCI)
-- UCI label: 1 = legitimate; 0 = phishing
-- Licence: CC BY 4.0
-- Citation: Prasad, A. & Chandra, S. (2024). PhiUSIIL Phishing URL (Website) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.1016/j.cose.2023.103545
+- UCI dataset ID: 967 (PhiUSIIL Phishing URL (Website))
+- Original dataset size reported by UCI: 235,795 rows
+- Rows after URL deduplication and numeric-feature filtering in this run: 235,370
+- Pilot sample: 30,000 (12,812 phishing; 17,188 legitimate)
+- Training/test: random split 24,000/6,000; domain-held-out split 23,956/6,044
+- Models: Logistic Regression, KNN, Random Forest, Histogram Gradient Boosting, Soft Voting (RF + HGB)
+- Evaluation: phishing precision, recall, F1, balanced accuracy, ROC-AUC, average precision, confusion matrices, fit time and 500-replicate bootstrap intervals
 
-Raw data is not included. The script retrieves the dataset using ucimlrepo.
+The pilot produced very high metrics: phishing F1 ranged from 0.9963 to 0.9998 on the random split and 0.9927 to 1.0000 on the domain-held-out split. Several models achieved 1.0000 on the domain-held-out test set. These are **benchmark pilot results**, not evidence of equivalent real-world or future-campaign performance.
+
+## Important limitations
+
+1. This is a 30,000-row sample from one public dataset, not a full-dataset or independent external validation.
+2. The dataset includes URL- and webpage-derived features. The feature-provenance/leakage audit is incomplete.
+3. The manifest's Domain grouping removes exact Domain overlap but may not equal registrable-domain isolation.
+4. No temporal validation or cross-dataset test has been completed.
+5. The score/probability ablation is a name-based heuristic, not proof that leakage is absent.
+6. The original undergraduate social-media engagement component is not evaluated in this benchmark.
+7. Google Web Risk integration in `legacy_system_revision/` is a proposed secure replacement pattern and has not been connected to a production system or empirically evaluated.
+
+Do not describe the pilot as a validated production detector, a peer-reviewed publication, or proof of 99–100% real-world detection.
 
 ## Run in Google Colab
 
-Open the prepared notebook in Colab: https://colab.research.google.com/github/akanimoclifford/phishing-url-detection-research/blob/main/notebooks/Phishing_URL_Detection_Reproducible_Run.ipynb
+[Open the reproducible Colab notebook](https://colab.research.google.com/github/akanimoclifford/phishing-url-detection-research/blob/main/notebooks/Phishing_URL_Detection_Reproducible_Run.ipynb)
 
-Sign in to Google, choose Runtime > Run all, and download the generated pilot-results ZIP at the end. The notebook retrieves UCI dataset 967 itself; no manual dataset upload is needed.
+The notebook retrieves UCI dataset 967, runs tests and a 30,000-row pilot, and downloads the results ZIP.
 
 ## Quick start
 
-Python 3.10+: create a virtual environment, install requirements.txt, then run:
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m src.run_experiment --sample-size 30000
+```
 
-    python -m src.run_experiment --sample-size 30000
+Use `--sample-size 0` for the full dataset only after planning for compute time and preserving a reproducible run record.
 
-The 30,000-row pilot is for workflow testing, not automatically publication-ready. For all rows use --sample-size 0. KNN may be computationally expensive; record hardware, runtimes and any sampling decisions.
+## Repository contents
 
-## Experimental design
+- `src/`: experiment pipeline
+- `tests/`: pipeline tests
+- `notebooks/`: Google Colab reproducible run
+- `legacy_system_revision/`: proposed secure Google Web Risk integration example
+- `docs/research_protocol.md`: protocol
+- `docs/manuscript_draft.md`: manuscript with actual pilot results
+- `docs/application/`: University of Lethbridge MSc application drafts
 
-- Recode target so phishing = 1 and legitimate = 0.
-- Remove duplicate URLs; reject conflicting labels.
-- Exclude raw identifiers and non-numeric text from the numeric-feature experiment.
-- Use stratified random holdout and, where available, exact-domain-held-out split.
-- Fit preprocessing within scikit-learn pipelines.
-- Models: Logistic Regression, KNN, Random Forest, Histogram Gradient Boosting, and soft-voting RF + HGB.
-- A feature-name screening ablation removes names suggesting probability, similarity, score, rank, reputation or confidence. This is only a heuristic, not proof of leakage removal.
-- Bootstrap percentile 95% intervals for selected phishing metrics.
+## Dataset citation
 
-## Limitations and integrity
+Prasad, A., & Chandra, S. (2024). *PhiUSIIL Phishing URL (Website)* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.1016/j.cose.2023.103545
 
-1. PhiUSIIL includes URL and webpage-source-derived features; feature provenance and potential leakage require a full audit.
-2. Random splits do not establish future-campaign generalisation. Domain-held-out splits do not replace temporal or cross-dataset validation.
-3. Benchmark performance does not establish deployment safety.
-4. This study does not validate social-media reactions/comments from the undergraduate project.
-5. Novelty must be established through a current literature review before submission.
-6. Keep the undergraduate thesis distinct from this new study. Describe it as an archived undergraduate project unless peer-reviewed publication is independently verified.
-7. Include all contributors who meet authorship criteria. Do not upload secrets, API tokens, private keys, personal data or the original thesis without permission and redaction.
+## Research integrity
 
-See docs/ for protocol, feature audit, literature map, manuscript scaffold and integrity checklist.
+All figures must match the run artifact. Report the pilot sample size and limitations. Do not invent independent validation, novelty, journal acceptance or deployment results. Keep secrets, API tokens, private keys, personal data and the original thesis out of this public repository. Author lists must reflect genuine scholarly contributions.
