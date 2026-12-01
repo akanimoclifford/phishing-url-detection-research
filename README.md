@@ -6,7 +6,7 @@ This repository is an initial research implementation and protocol building on t
 
 ## Status
 
-**Work in progress.** No model performance results are claimed. The dataset has not yet been downloaded and the experiments have not been run. Do not treat this repository as a completed empirical paper or submit it as such.
+**Work in progress.** No model performance results are claimed until a successful run artifact has been inspected and validated. A GitHub Actions workflow is configured to run unit tests and a 30,000-row pilot on relevant pushes. Check the Actions tab for its status. Do not treat this repository as a completed empirical paper or submit it as such.
 
 ## Research questions
 
@@ -24,6 +24,12 @@ PhiUSIIL Phishing URL (Website), UCI Machine Learning Repository, dataset ID 967
 - Citation: Prasad, A. & Chandra, S. (2024). PhiUSIIL Phishing URL (Website) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.1016/j.cose.2023.103545
 
 Raw data is not included. The script retrieves the dataset using ucimlrepo.
+
+## Run in Google Colab
+
+Open the prepared notebook in Colab: https://colab.research.google.com/github/akanimoclifford/phishing-url-detection-research/blob/main/notebooks/Phishing_URL_Detection_Reproducible_Run.ipynb
+
+Sign in to Google, choose Runtime > Run all, and download the generated pilot-results ZIP at the end. The notebook retrieves UCI dataset 967 itself; no manual dataset upload is needed.
 
 ## Quick start
 
