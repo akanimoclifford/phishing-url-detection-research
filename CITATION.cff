@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this research code, please cite the archived release once it is assigned a DOI."
+title: "Reproducible Phishing URL Detection Study"
+authors:
+  - family-names: Ukpong
+    given-names: Akanimo Clifford
+version: 0.1.0
+date-released: 2026-12-01
+license: MIT
