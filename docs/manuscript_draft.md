@@ -1,129 +1,173 @@
-# Reassessing K-Nearest Neighbours, Random Forest, and Ensemble Learning for Phishing URL Detection: A Reproducible Evaluation
+# Comparative Machine-Learning Evaluation for Phishing URL Detection Using the PhiUSIIL Benchmark: A Preliminary Reproducible Study
 
-**Author:** Akanimo Clifford [confirm preferred academic author name and affiliation]  
-**Affiliation:** [Insert institution/independent researcher affiliation as appropriate]  
-**Corresponding author:** [Insert contact details only when preparing submission]
-
-> **Draft status:** Structured manuscript draft only. Not ready for journal submission. Bracketed fields require evidence or author confirmation. No numerical results are included because the experiment has not yet been executed in an internet-enabled research environment.
+**Author:** Akanimo Clifford Ukpong  
+**Affiliation:** Independent researcher; B.Sc. Computer Science, Akwa Ibom State University, Nigeria  
+**Corresponding author:** akaniukpong@gmail.com  
+**Manuscript status:** Preliminary empirical manuscript draft. Not yet suitable for journal submission.
 
 ## Abstract
 
-Phishing websites remain a persistent cybersecurity threat, and machine-learning classifiers are widely investigated as a means of identifying malicious URLs. This study proposes a reproducible comparative evaluation of K-Nearest Neighbours (KNN), Random Forest, Logistic Regression, Histogram-based Gradient Boosting, and a soft-voting ensemble for phishing URL classification. The experiments use the PhiUSIIL Phishing URL (Website) dataset from the UCI Machine Learning Repository. The target labels are recoded so that phishing is the positive class. The protocol uses leakage-aware preprocessing pipelines, a stratified hold-out evaluation, class-specific metrics, an exact-domain-held-out evaluation, bootstrap confidence intervals, and a sensitivity analysis that excludes selected probability- and score-like features. The study will report phishing precision, recall, F1-score, balanced accuracy, ROC-AUC, average precision, confusion matrices, and computational cost. **Results and conclusions will be completed only after the code has been run and independently checked.**
+Phishing URL detection remains an important cybersecurity problem, and machine-learning classifiers are frequently evaluated using public URL and webpage-feature datasets. This study reports a reproducible 30,000-row pilot comparison of Logistic Regression, K-Nearest Neighbours (KNN), Random Forest, Histogram Gradient Boosting (HGB), and a soft-voting Random Forest–HGB ensemble using the PhiUSIIL Phishing URL (Website) dataset (UCI dataset 967). The original UCI labels were recoded so that phishing was the positive class. After URL deduplication and numeric-feature filtering, 235,370 records remained available to the pipeline; a reproducible sample of 30,000 records was used for this pilot. Models were assessed using a stratified random holdout and a separate split that held out exact values of the dataset's Domain field. Across the ten random-split model/feature-set combinations, phishing F1 ranged from 0.9963 to 0.9998. Across the ten domain-held-out combinations, it ranged from 0.9927 to 1.0000. Several models achieved perfect observed scores on the domain-held-out test subset. The near-ceiling performance is encouraging as a benchmark result but requires cautious interpretation: this is a single-dataset pilot, feature provenance has not been fully audited, the domain grouping may not represent registrable-domain isolation, and no temporal or independent-dataset evaluation has been performed. The findings therefore establish successful execution of a reproducible comparison, not real-world effectiveness or deployment readiness.
 
-**Keywords:** phishing detection; URL classification; machine learning; K-nearest neighbours; random forest; ensemble learning; reproducible research; cybersecurity.
+**Keywords:** phishing URL detection; machine learning; K-nearest neighbours; random forest; gradient boosting; ensemble learning; PhiUSIIL; reproducibility; cybersecurity.
 
 ## 1. Introduction
 
-Phishing uses deceptive digital communications and websites to persuade individuals to disclose credentials, financial information, or other sensitive data. URL- and webpage-based machine-learning systems attempt to identify suspicious characteristics and classify a submitted URL as malicious or legitimate.
+Phishing websites and deceptive URLs are used to direct users toward fraudulent pages and credential-harvesting infrastructure. Automated classification can support detection by analysing URL characteristics and properties extracted from webpages. However, reported performance depends heavily on dataset construction, label definitions, feature provenance, data splitting and the choice of evaluation metrics.
 
-The author's undergraduate project explored a system combining KNN, Random Forest, an ensemble decision, and social-media engagement information. The present work extends that research interest through a separate, reproducible benchmark study. It does not reuse or claim access to the original training dataset or source code.
+This study extends the author's earlier undergraduate research in phishing detection. The 2023 BSc Computer Science project at Akwa Ibom State University explored KNN, Random Forest, ensemble classification, URL/domain features and social-media engagement indicators. The present work develops a separate reproducible benchmark experiment using a public dataset. It does not claim to reproduce the original project dataset or establish the effectiveness of its social-media component.
 
-A key challenge in phishing-detection research is that performance can be affected by the dataset, label convention, feature construction, data splitting, class distribution, and evaluation metric. A high accuracy score alone may conceal a poor phishing recall or a high false-positive rate. Consequently, this study emphasises class-specific evaluation and transparent experimental design.
+The objective is to compare several commonly used classifiers under a documented pipeline and to report phishing-specific performance rather than relying on accuracy alone.
 
 ### 1.1 Aim
 
-To conduct a reproducible comparative evaluation of selected machine-learning classifiers for phishing URL detection using a public benchmark dataset.
+To conduct a reproducible preliminary comparison of selected machine-learning classifiers for phishing URL detection using the PhiUSIIL benchmark.
 
 ### 1.2 Objectives
 
-1. Prepare and document the PhiUSIIL dataset using an explicit phishing-positive label convention.
-2. Evaluate KNN, Random Forest, Logistic Regression, and Histogram-based Gradient Boosting under a consistent split and preprocessing protocol.
-3. Evaluate a soft-voting ensemble of Random Forest and Histogram-based Gradient Boosting.
-4. Conduct a feature-name-based sensitivity analysis and discuss its limitations.
-5. Report class-specific performance, confusion matrices, and computational cost.
+1. Retrieve and prepare the PhiUSIIL dataset with phishing explicitly coded as the positive class.
+2. Compare Logistic Regression, KNN, Random Forest, Histogram Gradient Boosting and a soft-voting ensemble.
+3. Evaluate models using a stratified random split and an exact-Domain-held-out split.
+4. Report phishing-specific metrics, confusion matrices, confidence intervals and model fitting time.
+5. Examine sensitivity to a name-based feature ablation and document its limitations.
 
 ### 1.3 Research questions
 
-[Insert the final research questions from the approved protocol.]
+- RQ1: How do KNN and Random Forest compare with Logistic Regression and Histogram Gradient Boosting on the selected PhiUSIIL pilot sample?
+- RQ2: Does soft voting of Random Forest and Histogram Gradient Boosting improve phishing-class performance over the component models?
+- RQ3: How do results change when selected probability-, similarity- and score-named features are excluded?
+- RQ4: What trade-offs are observed across phishing precision, recall, F1, balanced accuracy, average precision and fitting time?
 
-## 2. Related work
+## 2. Related work and research context
 
-Complete this section through a systematic, current literature search before submission. Critically compare prior work in URL-based phishing detection; webpage-content and HTML-derived features; KNN and distance-based classification; Random Forest and tree ensembles; boosting and voting ensembles; dataset shift, temporal evaluation and unseen-domain generalisation; and feature leakage and reproducibility in cybersecurity datasets.
+The PhiUSIIL dataset is associated with a framework that uses URL and webpage-derived information. Its documentation and original publication must be treated as the primary source for dataset construction and variable definitions. Prior work on phishing URL detection has also examined domain adaptation, dataset quality, malicious URL detection surveys, and the risks of evaluating models on duplicated or overlapping domains.
 
-Do not cite papers unless bibliographic details and claims have been checked against the original publication. Discuss the dataset's associated paper as the source of the benchmark, not as independent evidence for the new experiment.
+A full systematic literature review and claim-by-claim verification of cited studies remain outstanding. The current manuscript therefore does not claim that the algorithm comparison is novel or that it is the first evaluation of these methods on PhiUSIIL. Before submission, the related-work section must compare the present protocol directly with the original PhiUSIIL study and later work on generalisation, dataset quality, temporal evaluation and cross-dataset testing.
 
 ## 3. Materials and methods
 
 ### 3.1 Dataset
 
-The study uses PhiUSIIL Phishing URL (Website), dataset ID 967, from the UCI Machine Learning Repository. The repository reports 235,795 observations, comprising 134,850 legitimate and 100,945 phishing URLs. Its documented label convention is 1 for legitimate and 0 for phishing. The dataset is licensed under CC BY 4.0.
+The experiment used PhiUSIIL Phishing URL (Website), UCI Machine Learning Repository dataset ID 967. UCI reports 235,795 records, with 134,850 legitimate and 100,945 phishing examples. The original target convention is 1 for legitimate and 0 for phishing. The target was recoded so that phishing = 1 and legitimate = 0. The dataset is distributed under CC BY 4.0.
 
 **Dataset citation:** Prasad, A., & Chandra, S. (2024). *PhiUSIIL Phishing URL (Website)* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.1016/j.cose.2023.103545
 
-Insert exact retrieval date, dataset checksum and post-cleaning row counts after the final run.
+### 3.2 Data preparation and sample
 
-### 3.2 Target transformation and feature selection
+The run manifest records 235,795 original rows and 235,370 rows after URL deduplication and feature filtering. A 30,000-row analysis sample was selected using random state 42. The pilot sample contained 12,812 phishing and 17,188 legitimate records. The dataset was not exhaustively evaluated in this run.
 
-Transform the target so phishing is coded as 1 and legitimate as 0. The primary experiment retains numeric predictors and excludes raw identifier/text fields. Remove duplicate URLs where the URL column is available.
+The primary feature set included 50 numeric predictors. A secondary set retained 45 predictors after excluding variables whose names indicated probability, similarity or score-like information. This ablation is a sensitivity heuristic only. It does not establish that all remaining features are free of target leakage or dataset-construction artefacts.
 
-A secondary feature set excludes numeric features whose names suggest probability, similarity, score, rank, reputation or confidence information. This is a sensitivity analysis only; feature-level inspection is required before claiming leakage has been controlled.
+### 3.3 Splitting strategy
 
-### 3.3 Experimental design
+Two evaluation strategies were used:
 
-Use a stratified train/test split with a fixed random seed. Fit imputation and scaling within the training pipeline to avoid test-set information influencing preprocessing. Reserve the test set for final evaluation. A second evaluation groups observations by the dataset's Domain field so exact domains in the test partition are not present in training.
+1. **Stratified random holdout:** 24,000 training observations and 6,000 test observations.
+2. **Unseen-domain holdout:** 23,956 training observations and 6,044 test observations. The manifest records 220,086 Domain groups and zero expected exact-Domain overlap between training and test partitions.
 
-**Final split:** [Insert actual counts and ratio from run_manifest.json.]  
-**Random seed:** 42.  
-**Software environment:** [Insert versions from run_manifest.json.]
+The Domain-field split is not temporal validation and may not correspond to registrable-domain isolation. No future-time or independent external dataset evaluation was performed.
 
-### 3.4 Classifiers
+### 3.4 Models
 
-Describe exact released-code parameter settings for Logistic Regression, KNN, Random Forest, Histogram-based Gradient Boosting and the soft-voting Random Forest/Histogram Gradient Boosting ensemble. Document and justify any parameter changes.
+Five classifiers were evaluated:
+- Logistic Regression
+- K-Nearest Neighbours
+- Random Forest
+- Histogram Gradient Boosting
+- Soft Voting combining Random Forest and Histogram Gradient Boosting
 
-### 3.5 Evaluation metrics
+The models were run using the committed experiment pipeline and its fixed initial configurations. The precise hyperparameters and preprocessing transformations should be copied from the versioned source code into the final submission version.
 
-Phishing is the positive class. Report accuracy, balanced accuracy, phishing precision, phishing recall, phishing F1-score, ROC-AUC, average precision, confusion matrix counts and model fitting time. Bootstrap percentile 95% confidence intervals are calculated for selected phishing-class metrics. Add appropriate paired statistical comparisons before journal submission.
+### 3.5 Metrics and uncertainty
+
+The positive class was phishing. Metrics included accuracy, balanced accuracy, phishing precision, phishing recall, phishing F1, ROC-AUC, average precision, confusion matrix counts and fitting time. Percentile confidence intervals were estimated using 500 bootstrap replicates for selected metrics.
 
 ## 4. Results
 
-**Do not fill this section until the experiment has completed successfully.**
+### 4.1 Sample composition and split sizes
 
-### 4.1 Dataset profile
+| Item | Value |
+|---|---:|
+| Original UCI records | 235,795 |
+| Records after deduplication and feature filtering | 235,370 |
+| Pilot sample | 30,000 |
+| Phishing observations in pilot | 12,812 |
+| Legitimate observations in pilot | 17,188 |
+| Random training / test | 24,000 / 6,000 |
+| Domain-held-out training / test | 23,956 / 6,044 |
+| Bootstrap replicates | 500 |
 
-[Insert actual row count, class distribution, feature count, exclusions, duplicates removed and checksum.]
+### 4.2 Phishing F1 by model and split
 
-### 4.2 Main model comparison
+| Model | Random, all numeric | Random, ablation | Domain-held-out, all numeric | Domain-held-out, ablation |
+|---|---:|---:|---:|---:|
+| Logistic Regression | 0.9998 | 0.9994 | 1.0000 | 0.9986 |
+| KNN | 0.9971 | 0.9963 | 0.9965 | 0.9927 |
+| Random Forest | 0.9998 | 0.9998 | 1.0000 | 1.0000 |
+| Histogram Gradient Boosting | 0.9998 | 0.9996 | 1.0000 | 0.9996 |
+| Soft Voting (RF + HGB) | 0.9998 | 0.9996 | 1.0000 | 1.0000 |
 
-[Insert tables separately for random_stratified and unseen_domain_holdout from results/metrics.csv. Report confidence intervals and explain the performance gap between split strategies.]
+### 4.3 Selected confusion matrices
 
-### 4.3 Feature sensitivity analysis
+The following are TN, FP, FN and TP counts for the phishing-positive class.
 
-[Compare the all-numeric feature set with the score/probability ablation. Do not infer that the heuristic removes all leakage.]
+| Model / split | TN | FP | FN | TP |
+|---|---:|---:|---:|---:|
+| Logistic Regression, random, all numeric | 3,438 | 0 | 1 | 2,561 |
+| KNN, random, all numeric | 3,434 | 4 | 11 | 2,551 |
+| Random Forest, random, all numeric | 3,438 | 0 | 1 | 2,561 |
+| Logistic Regression, domain-held-out, all numeric | 3,503 | 0 | 0 | 2,541 |
+| KNN, domain-held-out, all numeric | 3,496 | 7 | 11 | 2,530 |
+| Random Forest, domain-held-out, all numeric | 3,503 | 0 | 0 | 2,541 |
 
-### 4.4 Error analysis
+### 4.4 Interpretation
 
-[Inspect false negatives and false positives. Discuss security implications and representative feature patterns without exposing live malicious URLs unnecessarily.]
+The observed pilot metrics were near ceiling across all five model families. KNN had the lowest phishing F1 in both split strategies, while Random Forest, Histogram Gradient Boosting, Logistic Regression and the soft-voting ensemble achieved near-perfect or perfect observed results in several conditions. Removing the selected score/probability/similarity-named variables produced only modest changes in the reported metrics.
+
+These results should not be interpreted as proof that the models generalise to live phishing campaigns. The high scores may reflect the discriminative power of the remaining benchmark features, dataset-specific patterns, or feature/label construction effects. The present experiment does not resolve those possibilities.
 
 ## 5. Discussion
 
-[Interpret actual findings in relation to the research questions and verified literature. Discuss whether the ensemble adds value, whether performance is robust to feature ablation, and whether model complexity is justified. Avoid claims of superiority based only on accuracy.]
+The pilot demonstrates that the version-controlled pipeline can retrieve the benchmark, construct two split strategies, fit five classifier configurations, produce predictions and calculate a consistent set of evaluation metrics. The results show that all evaluated models performed strongly on the selected sample, with KNN consistently below the other approaches.
+
+The small differences between models do not justify claiming that one classifier is categorically superior. The soft-voting ensemble did not show a clear, consistent advantage over its strongest individual components. Similarly, the name-based feature ablation did not materially reduce performance, but this does not establish the absence of leakage.
+
+The most important implication is methodological: near-perfect benchmark results need to be interpreted in the context of the dataset's feature-generation process and evaluation design. A stronger claim about phishing detection requires independent data, time-aware evaluation and a feature set that can be computed at the intended point of detection.
 
 ## 6. Limitations
 
-The study uses a single benchmark dataset and a random hold-out split. Such a design does not establish future-time performance or generalisation to unseen domains. The dataset contains precomputed URL- and webpage-derived variables, and feature provenance must be considered when interpreting results. The social-media signals discussed in the undergraduate project are not evaluated in this study. A separate temporal or external-dataset evaluation would be required before making deployment claims.
+1. The experiment is a 30,000-row pilot from one dataset, not a full-data evaluation.
+2. The complete feature-provenance and leakage audit has not been completed.
+3. The feature ablation is based on variable names and is not a substitute for feature-level provenance analysis.
+4. The Domain grouping is based on the dataset's Domain field and may not represent registrable-domain grouping.
+5. No temporal split or independent cross-dataset validation was performed.
+6. The original undergraduate social-media engagement features were not evaluated.
+7. Fitting times depend on the Colab runtime environment and should not be treated as hardware-independent benchmarks.
+8. The current related-work review is preliminary and novelty has not been established.
 
 ## 7. Conclusion
 
-[Write only after results and discussion are complete. State what was measured, what the evidence supports and what remains uncertain.]
+A reproducible 30,000-row pilot comparing Logistic Regression, KNN, Random Forest, Histogram Gradient Boosting and a soft-voting ensemble was completed using the PhiUSIIL phishing URL benchmark. The models achieved high phishing-class F1 scores under both stratified random and exact-Domain-held-out evaluation. The results establish successful execution and provide preliminary comparative evidence within this dataset sample. They do not establish real-world detection effectiveness, future-campaign generalisation or deployment readiness. Any subsequent publication should retain these qualifications and should not overstate the significance of near-perfect benchmark scores.
 
 ## Data and code availability
 
-The source code will be released in a versioned public repository after final review. The dataset is available from UCI under its stated CC BY 4.0 licence. Archive the final code release with a DOI through Zenodo. Insert verified repository and DOI links only after publication.
+The experiment code and Colab notebook are maintained at https://github.com/akanimoclifford/phishing-url-detection-research. The pilot results artifact was generated by the notebook and is available as a separate run ZIP. The raw dataset is retrieved from UCI and is not redistributed in this repository.
 
-## Author contributions
+## Author contribution statement
 
-[Complete truthfully according to the target journal's authorship taxonomy/policy. Do not add or omit contributors inaccurately.]
+The author developed the undergraduate project and the present research workflow. The final contribution statement must be updated if any additional researcher contributes substantially to study design, analysis, interpretation or manuscript preparation.
 
-## Funding
+## Declarations
 
-[State funding accurately. If none, use the journal's required no-funding statement.]
-
-## Competing interests
-
-[Declare any competing interests accurately.]
+**Funding:** No external funding is reported for this pilot.  
+**Conflicts of interest:** To be confirmed by the author before submission.  
+**Ethics:** The study analyses a public, pre-labelled benchmark dataset and does not involve direct human-subject recruitment. Confirm any additional institutional requirements before submission.  
+**Acknowledgements:** To be completed only where appropriate.
 
 ## References
 
-Prasad, A., & Chandra, S. (2024). PhiUSIIL: A diverse security profile empowered phishing URL detection framework based on similarity index and incremental learning. *Computers & Security, 136*, 103545. https://doi.org/10.1016/j.cose.2023.103545
+Prasad, A., & Chandra, S. (2024). *PhiUSIIL Phishing URL (Website)* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.1016/j.cose.2023.103545
 
-[Add verified primary research references after the literature review.]
+UCI Machine Learning Repository. (n.d.). *PhiUSIIL Phishing URL (Website), dataset 967*. https://archive.ics.uci.edu/dataset/967/phiusil-phishing-url-dataset
+
+**Submission note:** This is a transparent preliminary manuscript draft, not a submission-ready journal article. Complete the literature review, verify source claims, document exact model hyperparameters from the code, and obtain qualified technical review before submission.
